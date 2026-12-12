@@ -56,44 +56,44 @@ fail if `clang-format` or `qmlformat` is needed but unavailable.
 
 ## Verification
 
-Common local commands:
+Common local commands (run from the repository root):
 
 ```sh
-cmake -S /path/to/user/Documents/GeoControls \
-    -B /path/to/user/Documents/GeoControls/build/mac_clang_release \
-    -DCMAKE_PREFIX_PATH="/path/to/user/Qt/6.11.1/macos;/opt/homebrew" \
+cmake -S . \
+    -B build/mac_clang_release \
+    -DCMAKE_PREFIX_PATH="/path/to/Qt;/opt/homebrew" \
     -DGEOCONTROLS_BUILD_DEMO=ON
 
-cmake --build /path/to/user/Documents/GeoControls/build/mac_clang_release \
+cmake --build build/mac_clang_release \
     --target GeoControlsControls
 
-cmake --build /path/to/user/Documents/GeoControls/build/mac_clang_release \
+cmake --build build/mac_clang_release \
     --target GeoControlsAppShell
 
-cmake --build /path/to/user/Documents/GeoControls/build/mac_clang_release \
+cmake --build build/mac_clang_release \
     --target GuiDemo
 
-cmake --build /path/to/user/Documents/GeoControls/build/mac_clang_release \
+cmake --build build/mac_clang_release \
     --target all_qmllint
 ```
 
 Install verification should use an explicit local prefix:
 
 ```sh
-cmake -S /path/to/user/Documents/GeoControls \
-    -B /path/to/user/Documents/GeoControls/build/install_verify \
-    -DCMAKE_PREFIX_PATH="/path/to/user/Qt/6.11.1/macos;/opt/homebrew" \
+cmake -S . \
+    -B build/install_verify \
+    -DCMAKE_PREFIX_PATH="/path/to/Qt;/opt/homebrew" \
     -DGEOCONTROLS_BUILD_DEMO=OFF \
     -DGEOCONTROLS_INSTALL_SDK=ON \
-    -DCMAKE_INSTALL_PREFIX=/path/to/user/Documents/GeoControls/build/install_verify/prefix
+    -DCMAKE_INSTALL_PREFIX="$PWD/build/install_verify/prefix"
 
-cmake --build /path/to/user/Documents/GeoControls/build/install_verify \
+cmake --build build/install_verify \
     --target install
 ```
 
 Static checks:
 
 ```sh
-rg 'Geo[T]oy|Custom[Q]ml|geo[t]oys|qrc:/[i]cons|qrc:/Geo[T]oy' /path/to/user/Documents/GeoControls
-rg "App[M]anager" /path/to/user/Documents/GeoControls
+rg 'Geo[T]oy|Custom[Q]ml|geo[t]oys|qrc:/[i]cons|qrc:/Geo[T]oy' .
+rg "App[M]anager" .
 ```
