@@ -11,6 +11,8 @@ MenuItem {
     property string displayText: ""
     readonly property string resolvedText: displayText.length > 0 ? displayText : text
 
+    property string shortcutText: resolvedText.indexOf("\t") >= 0 ? resolvedText.slice(resolvedText.indexOf("\t") + 1) : ""
+
     implicitHeight: Math.max(Fonts.listItemHeight, Fonts.size24)
     leftPadding: Fonts.size12
     rightPadding: Fonts.size12
@@ -64,7 +66,7 @@ MenuItem {
             anchors.right: submenuArrow.visible ? submenuArrow.left : parent.right
             anchors.rightMargin: submenuArrow.visible ? Fonts.size8 : 0
             anchors.verticalCenter: parent.verticalCenter
-            text: root.resolvedText.indexOf("\t") >= 0 ? root.resolvedText.slice(root.resolvedText.indexOf("\t") + 1) : ""
+            text: root.shortcutText
             font: Fonts.annotationFont
             color: root.enabled ? Theme.placeholderTextColor : Theme.disabledTextColor
         }

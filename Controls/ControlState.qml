@@ -7,8 +7,9 @@ Item {
 
     visible: false
 
-    readonly property int radiusSmall: Fonts.size2
-    readonly property int radiusMedium: Fonts.size4
+    readonly property int radiusSmall: Fonts.size4
+    readonly property int radiusMedium: Fonts.size6
+    readonly property int radiusLarge: Fonts.size8
     readonly property int borderThin: Fonts.size1
     readonly property int borderFocus: Fonts.size2
     readonly property int iconGap: Fonts.size6

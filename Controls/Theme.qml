@@ -59,6 +59,7 @@ Item {
     signal fontsChanged
 
     property int appearance: helper ? helper.appearance : 0
+    readonly property bool dark: appearance !== 0
 
     property color windowColor: helper ? helper.windowColor : "#f6f7f9"
     property color windowTextColor: helper ? helper.windowTextColor : "#202124"

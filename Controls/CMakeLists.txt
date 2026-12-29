@@ -44,6 +44,7 @@ qt_add_qml_module(GeoControlsControls
         CustomItemDelegate.qml
         CustomFileDialog.qml
         CustomFolderDialog.qml
+        CustomFrame.qml
         CustomAxisSwitcher.qml
         CustomBinarySwitch.qml
         CustomButton.qml
@@ -101,6 +102,7 @@ qt_add_qml_module(GeoControlsControls
         RButtonMenu.qml
         RatingControl.qml
         ScrollablePage.qml
+        SearchField.qml
         SelectionBox.qml
         SegmentedButton.qml
         SegmentedControl.qml

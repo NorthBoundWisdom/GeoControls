@@ -1,6 +1,4 @@
 import QtQuick 2.15
-import QtQuick.Controls 2.15
-import QtQuick.Window 2.15
 import QtQuick.Templates as T
 import GeoControls 1.0
 
@@ -22,6 +20,7 @@ T.TextField {
 
     property bool showEmptyIndicator: true
     property bool alignRightWhenFocused: true
+    property bool useCustomCommitHandling: true
     property bool _skipFocusCommitOnce: false
 
     property alias actualText: control.text
@@ -76,7 +75,7 @@ T.TextField {
         border.color: ControlState.inputBorder(control.enabled, control.activeFocus, control.hovered, control.readOnly)
         opacity: control.enabled ? 1.0 : 0.65
         border.width: ControlState.borderThin
-        radius: defaultRadius
+        radius: control.defaultRadius
 
         Behavior on border.color {
             ColorAnimation {
@@ -91,7 +90,7 @@ T.TextField {
             anchors.verticalCenter: parent.verticalCenter
             width: Fonts.size3
             height: parent.height - Fonts.size4
-            color: highlightColor
+            color: control.highlightColor
             opacity: control.showClipIndicator && control.actualText.length > 0 && (control.contentWidth > control.width - control.leftPadding - control.rightPadding) ? 0.6 : 0
             radius: Fonts.size1
 
@@ -124,7 +123,7 @@ T.TextField {
                 }
                 GradientStop {
                     position: 1.0
-                    color: highlightColor
+                    color: control.highlightColor
                 }
             }
         }
@@ -203,6 +202,10 @@ T.TextField {
     }
 
     Keys.onPressed: function (event) {
+        if (!control.useCustomCommitHandling) {
+            event.accepted = false
+            return
+        }
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             control._skipFocusCommitOnce = true
             control.editingCommitted(control.text)
@@ -219,12 +222,8 @@ T.TextField {
         }
     }
 
-    Keys.onEscapePressed: {
-        focus = false
-    }
-
     onFocusChanged: {
-        if (!focus && activeFocus) {
+        if (control.useCustomCommitHandling && !focus && activeFocus) {
             if (control._skipFocusCommitOnce) {
                 control._skipFocusCommitOnce = false
                 return

@@ -1,4 +1,7 @@
-import QtQuick 2.15
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls.impl
 import QtQuick.Layouts 1.15
 import GeoControls 1.0
 
@@ -8,7 +11,13 @@ Rectangle {
     property string title: ""
     property string subtitle: ""
     property string iconSource: ""
-    property bool selected: false
+    property color iconColor: control.enabled ? Theme.textColor : Theme.disabledTextColor
+    property bool showDivider: true
+    property bool alternating: false
+    property int rowIndex: -1
+    property var trailingTags: []
+    property bool selected: ListView.isCurrentItem
+    readonly property bool marked: selected || checked
     property bool checkable: false
     property bool checked: false
     property bool hovered: mouseArea.containsMouse
@@ -19,8 +28,39 @@ Rectangle {
     implicitWidth: tileLayout.implicitWidth + Fonts.size20
     implicitHeight: Math.max(tileLayout.implicitHeight + Fonts.size12, Fonts.size40)
     radius: ControlState.radiusMedium
-    color: ControlState.actionFillWithColors(control.enabled, mouseArea.pressed, control.hovered, control.selected || control.checked, "transparent", Theme.buttonHoveredColor, Theme.buttonPressedColor, Theme.buttonDisabledColor, Theme.railSurfaceColor)
-    border.color: ControlState.actionBorder(control.enabled, mouseArea.pressed, control.hovered, activeFocus, control.selected || control.checked)
+    color: {
+        if (mouseArea.pressed)
+            return Qt.alpha(Theme.highlightColor, Theme.dark ? 0.36 : 0.22)
+        if (marked)
+            return Qt.alpha(Theme.highlightColor, Theme.dark ? 0.28 : 0.16)
+        if (hovered)
+            return Qt.alpha(Theme.textColor, Theme.dark ? 0.08 : 0.05)
+        if (alternating && rowIndex % 2 === 1)
+            return Qt.alpha(Theme.textColor, Theme.dark ? 0.03 : 0.025)
+        return "transparent"
+    }
+    Behavior on color {
+        ColorAnimation {
+            duration: ControlState.animationFast
+        }
+    }
+    Rectangle {
+        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.max(0, parent.width - Fonts.size20)
+        height: ControlState.borderThin
+        visible: control.showDivider && !control.marked && !control.hovered && !mouseArea.pressed
+        color: Qt.alpha(Theme.dividerColor, Theme.dark ? 0.55 : 0.70)
+    }
+    Rectangle {
+        visible: control.marked
+        anchors.verticalCenter: parent.verticalCenter
+        width: Fonts.size3
+        height: parent.height * 0.6
+        radius: width / 2
+        color: Theme.highlightColor
+    }
+    border.color: Theme.highlightColor
     border.width: activeFocus ? ControlState.borderFocus : 0
     opacity: control.enabled ? 1.0 : 0.65
     activeFocusOnTab: true
@@ -32,7 +72,8 @@ Rectangle {
         anchors.rightMargin: Fonts.size10
         spacing: Fonts.size10
 
-        Image {
+        IconImage {
+            color: control.iconColor
             visible: control.iconSource.length > 0
             source: control.iconSource
             sourceSize.width: Fonts.iconSize
@@ -60,6 +101,35 @@ Rectangle {
                 color: Theme.placeholderTextColor
                 font: Fonts.annotationFont
                 elide: Text.ElideRight
+            }
+        }
+
+        Row {
+            visible: tags.count > 0
+            spacing: Fonts.size4
+            Layout.maximumWidth: tileLayout.width * 0.5
+            clip: true
+
+            Repeater {
+                id: tags
+                model: control.trailingTags.filter(tag => typeof tag === "string" && tag.trim().length > 0)
+                Rectangle {
+                    required property string modelData
+                    width: label.implicitWidth + Fonts.size12
+                    height: label.implicitHeight + Fonts.size4
+                    radius: ControlState.radiusSmall
+                    color: Qt.alpha(Theme.textColor, Theme.dark ? 0.09 : 0.06)
+                    border.width: ControlState.borderThin
+                    border.color: Qt.alpha(Theme.midColor, 0.55)
+                    Text {
+                        id: label
+                        anchors.centerIn: parent
+                        text: parent.modelData
+                        textFormat: Text.PlainText
+                        font: Fonts.annotationFont
+                        color: Theme.dark ? Qt.alpha(Theme.textColor, 0.88) : Theme.textColor
+                    }
+                }
             }
         }
 
