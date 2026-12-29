@@ -7,6 +7,10 @@ import GeoControls 1.0
 Button {
     id: control
 
+    property bool primary: false
+    readonly property color foreground: primary ? highlightedTextColor : !enabled ? disabledTextColor : checked ? highlightedTextColor : buttonTextColor
+    opacity: primary && !enabled ? 0.5 : 1
+    hoverEnabled: true
     property color textColor: Theme.textColor
     property color disabledTextColor: Theme.disabledTextColor
     property color disabledColor: Theme.buttonDisabledColor
@@ -42,13 +46,13 @@ Button {
     implicitHeight: defaultHeight
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
 
-    leftPadding: defaultPadding
-    rightPadding: defaultPadding
+    leftPadding: Math.max(defaultPadding, Fonts.size12)
+    rightPadding: leftPadding
     topPadding: defaultPadding
     bottomPadding: defaultPadding
     icon.width: defaultIconSize
     icon.height: defaultIconSize
-    icon.color: !control.enabled ? control.disabledTextColor : (control.pressed || control.checked) ? control.highlightedTextColor : control.buttonTextColor
+    icon.color: control.foreground
 
     // Do not anchor contentItem; Control sizes it from padding. Anchors.fill here
     // fights that geometry and shifts compact labels off the vertical center.
@@ -70,7 +74,7 @@ Button {
             Text {
                 text: control.text
                 font: control.font
-                color: ControlState.actionTextWithColors(control.enabled, control.pressed, false, control.buttonTextColor, control.disabledTextColor, control.highlightedTextColor)
+                color: control.foreground
                 visible: (control.display !== AbstractButton.IconOnly)
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
@@ -83,8 +87,8 @@ Button {
     // Background
     background: Rectangle {
         implicitHeight: control.defaultHeight
-        color: ControlState.actionFillWithColors(control.enabled, control.pressed, control.hovered, control.checked, control.buttonColor, control.hoveredColor, control.pressedColor, control.disabledColor, control.highlightColor)
-        border.color: ControlState.actionBorder(control.enabled, control.pressed, control.hovered, control.visualFocus, false)
+        color: control.primary ? (control.pressed ? Qt.darker(control.highlightColor, 1.12) : control.hovered ? Qt.lighter(control.highlightColor, 1.08) : control.highlightColor) : ControlState.actionFillWithColors(control.enabled, control.pressed, control.hovered, control.checked, control.buttonColor, control.hoveredColor, control.pressedColor, control.disabledColor, control.highlightColor)
+        border.color: control.visualFocus ? (control.primary ? control.highlightedTextColor : control.highlightColor) : control.primary ? "transparent" : Qt.alpha(control.midColor, Theme.dark ? 0.65 : 0.85)
         border.width: control.borderWidth <= 0 ? 0 : (control.visualFocus ? Math.max(control.borderWidth, ControlState.borderFocus) : control.borderWidth)
         radius: control.defaultRadius
 

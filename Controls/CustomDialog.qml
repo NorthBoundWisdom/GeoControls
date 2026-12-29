@@ -9,32 +9,36 @@ Dialog {
     id: control
     popupType: Popup.Item
     font: Fonts.standardFont
-    padding: Fonts.size12
+    padding: Fonts.size20
+    topPadding: Fonts.size16
+    bottomPadding: Fonts.size18
     focus: true
-    background: Rectangle {
-        color: Theme.popupSurfaceColor
-        border.color: Theme.actionButtonBorderColor
-        radius: Fonts.size8
-    }
-    header: CustomLabel {
-        text: control.title
-        leftPadding: Fonts.size12
-        rightPadding: Fonts.size12
-        topPadding: Fonts.size12
-        bottomPadding: Fonts.size12
-        font.bold: true
-        visible: text.length > 0
+    background: DialogSurface {}
+    header: DialogHeading {
+        title: control.title
+        onCloseRequested: control.reject()
     }
     footer: DialogButtonBox {
-        padding: Fonts.size12
+        visible: count > 0
+        alignment: Qt.AlignRight
+        padding: Fonts.size20
+        topPadding: Fonts.size12
+        bottomPadding: Fonts.size14
         spacing: Fonts.size8
         standardButtons: control.standardButtons
-        delegate: CustomButton {}
+        delegate: DialogActionButton {
+            primary: DialogButtonBox.buttonRole === DialogButtonBox.AcceptRole || DialogButtonBox.buttonRole === DialogButtonBox.YesRole
+        }
         background: Rectangle {
             color: "transparent"
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: Qt.alpha(Theme.dividerColor, 0.55)
+            }
         }
     }
     Overlay.modal: Rectangle {
-        color: Theme.shadowColor
+        color: Qt.alpha("#000000", Theme.dark ? 0.52 : 0.30)
     }
 }

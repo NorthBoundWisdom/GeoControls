@@ -84,6 +84,9 @@ qt_add_qml_module(GeoControlsControls
         CustomVector3SpinBox.qml
         DataGrid.qml
         DatePicker.qml
+        DialogSurface.qml
+        DialogHeading.qml
+        DialogActionButton.qml
         DialogShell.qml
         EqualActionButtonRow.qml
         Expander.qml

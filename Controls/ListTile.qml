@@ -18,6 +18,7 @@ Rectangle {
     property var trailingTags: []
     property bool selected: ListView.isCurrentItem
     readonly property bool marked: selected || checked
+    property bool showCheckBox: false
     property bool checkable: false
     property bool checked: false
     property bool hovered: mouseArea.containsMouse
@@ -71,6 +72,15 @@ Rectangle {
         anchors.leftMargin: Fonts.size10
         anchors.rightMargin: Fonts.size10
         spacing: Fonts.size10
+
+        Loader {
+            active: control.showCheckBox
+            visible: active
+            sourceComponent: CustomCheckBox {
+                checked: control.marked
+                focusPolicy: Qt.NoFocus
+            }
+        }
 
         IconImage {
             color: control.iconColor

@@ -22,14 +22,13 @@ CustomPopup {
 
     property string titleText: ""
 
-    property int cornerRadius: Fonts.size8
-    property int headerHeight: Math.round(unit * 1.8)
-    property int contentMargin: unit
-    property int topSpacerHeight: Math.round(unit * 0.75)
-    property int bottomSpacerHeight: unit
-
-    property int footerTopMargin: Math.round(unit * 0.75)
-    property int footerBottomMargin: Math.round(unit * 0.75)
+    cornerRadius: Fonts.size10
+    property int headerHeight: Math.max(44, Math.round(unit * 2.4))
+    property int contentMargin: Fonts.size20
+    property int topSpacerHeight: Fonts.size16
+    property int bottomSpacerHeight: Fonts.size18
+    property int footerTopMargin: Fonts.size12
+    property int footerBottomMargin: Fonts.size14
     property int footerSpacing: Fonts.size10
 
     property bool showHeader: true
@@ -78,15 +77,11 @@ CustomPopup {
     implicitHeight: dialogCol.implicitHeight
 
     Overlay.modal: Rectangle {
-        color: Theme.shadowColor
-        opacity: 0.35
+        color: Qt.alpha("#000000", Theme.dark ? 0.52 : 0.30)
     }
 
-    background: Rectangle {
-        radius: root.cornerRadius
-        color: Theme.windowColor
-        border.width: 0
-        antialiasing: true
+    background: DialogSurface {
+        cornerRadius: root.cornerRadius
     }
 
     contentItem: Item {
@@ -106,63 +101,19 @@ CustomPopup {
             anchors.fill: parent
             spacing: 0
 
-            Rectangle {
+            DialogHeading {
                 visible: root.showHeader
                 Layout.fillWidth: true
-                height: root.headerHeight
-                color: Theme.alternateBaseColor
-                radius: root.cornerRadius
-                antialiasing: true
-
-                // Keep only the top corners rounded; square off the bottom.
-                Rectangle {
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    height: parent.radius
-                    color: parent.color
-                }
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: root.contentMargin
-                    anchors.rightMargin: root.contentMargin
-
-                    CustomLabel {
-                        text: root.titleText
-                        font: Fonts.standardFont
-                        color: Theme.textColor
-                        Layout.fillWidth: true
-                        verticalAlignment: Text.AlignVCenter
-                    }
-
-                    CustomToolButton {
-                        id: closeBtn
-                        handleInCpp: false
-                        visible: root.showCloseButton
-                        height: parent.height
-                        width: height
-                        padding: 0
-                        leftPadding: 0
-                        rightPadding: 0
-                        topPadding: 0
-                        bottomPadding: 0
-                        icon.source: "qrc:/GeoControls/icons/Close.svg"
-                        icon.width: Math.round(root.unit * 1.0)
-                        icon.height: Math.round(root.unit * 1.0)
-                        icon.color: Theme.textColor
-                        focusPolicy: Qt.NoFocus
-                        background: Rectangle {
-                            color: closeBtn.pressed ? Theme.buttonPressedColor : (closeBtn.hovered ? Theme.buttonHoveredColor : "transparent")
-                        }
-                        onClicked: root.requestClose("button")
-                    }
-                }
+                Layout.preferredHeight: root.headerHeight
+                contentMargin: root.contentMargin
+                title: root.titleText
+                showCloseButton: root.showCloseButton
+                onCloseRequested: root.requestClose("button")
             }
 
             Item {
                 visible: root.topSpacerHeight > 0
-                height: root.topSpacerHeight
+                Layout.preferredHeight: root.topSpacerHeight
                 Layout.fillWidth: true
             }
 
@@ -177,15 +128,15 @@ CustomPopup {
 
             Item {
                 visible: root.bottomSpacerHeight > 0
-                height: root.bottomSpacerHeight
+                Layout.preferredHeight: root.bottomSpacerHeight
                 Layout.fillWidth: true
             }
 
             Rectangle {
                 visible: root.showFooter && root.showFooterSeparator
                 Layout.fillWidth: true
-                height: Fonts.size1
-                color: Theme.midColor
+                Layout.preferredHeight: 1
+                color: Qt.alpha(Theme.dividerColor, 0.55)
             }
 
             Item {

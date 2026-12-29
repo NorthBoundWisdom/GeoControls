@@ -15,14 +15,6 @@ DialogShell {
     width: Math.max(baseWidth, Math.min(maxWidth, unit * Fonts.size15 + Fonts.size80))
     height: Math.max(Fonts.size180, implicitHeight)
 
-    headerHeight: Math.round(unit * 1.5)
-    contentMargin: Math.round(unit * 0.75)
-    topSpacerHeight: Math.round(unit * 0.5)
-    bottomSpacerHeight: Math.round(unit * 0.5)
-    footerTopMargin: Math.round(unit * 0.5)
-    footerBottomMargin: Math.round(unit * 0.5)
-    footerSpacing: Math.round(unit * 0.5)
-
     // Properties set by C++ - these will be overridden by context properties
     property string dialogTitle: "Edit Properties"
     property var keyValueList: [] // List of {name: string, value: variant}
@@ -83,13 +75,6 @@ DialogShell {
                         return Qt.createQmlObject("import QtQuick; RegularExpressionValidator { regularExpression: /.*/ }", valueField)
                     }
 
-                    background: Rectangle {
-                        color: Theme.baseColor
-                        border.color: valueField.activeFocus ? Theme.highlightColor : Theme.midColor
-                        border.width: Fonts.size1
-                        radius: Fonts.size4
-                    }
-
                     color: Theme.textColor
                     selectionColor: Theme.highlightColor
                     selectedTextColor: Theme.highlightedTextColor
@@ -130,10 +115,9 @@ DialogShell {
             Layout.fillWidth: true
         }
 
-        CustomButton {
+        DialogActionButton {
+            primary: true
             text: qsTr("OK")
-            buttonColor: Theme.buttonColor
-            buttonTextColor: Theme.buttonTextColor
             activeFocusOnTab: true
             onClicked: {
                 root.valuesSubmitted(root.keyValueList)
@@ -141,10 +125,8 @@ DialogShell {
             }
         }
 
-        CustomButton {
+        DialogActionButton {
             text: qsTr("Cancel")
-            buttonColor: Theme.buttonColor
-            buttonTextColor: Theme.buttonTextColor
             activeFocusOnTab: true
             onClicked: root.requestClose("cancel")
         }

@@ -17,8 +17,9 @@ RowLayout {
         Layout.fillWidth: true
     }
 
-    CustomButton {
+    DialogActionButton {
         id: okBtn
+        primary: true
         text: qsTr("OK")
 
         onClicked: {
@@ -26,7 +27,7 @@ RowLayout {
         }
     }
 
-    CustomButton {
+    DialogActionButton {
         id: cancelBtn
         text: qsTr("Cancel")
         onClicked: {

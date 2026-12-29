@@ -9,7 +9,6 @@ DialogShell {
 
     width: Math.max(Fonts.size420, unit * Fonts.size24)
     bodyFillHeight: false
-    bottomSpacerHeight: Math.round(unit * 0.5)
 
     property string dialogTitle: "Export Image Options"
     property string initialFormat: "png"
@@ -179,10 +178,9 @@ DialogShell {
             Layout.fillWidth: true
         }
 
-        CustomButton {
+        DialogActionButton {
+            primary: true
             text: qsTr("OK")
-            buttonColor: Theme.buttonColor
-            buttonTextColor: Theme.buttonTextColor
             activeFocusOnTab: true
             onClicked: {
                 root.optionsAccepted(root.selectedFormat, root.selectedMode, root.selectedLongEdgePx, root.includeAxis, root.includeOverlayText)
@@ -190,10 +188,8 @@ DialogShell {
             }
         }
 
-        CustomButton {
+        DialogActionButton {
             text: qsTr("Cancel")
-            buttonColor: Theme.buttonColor
-            buttonTextColor: Theme.buttonTextColor
             activeFocusOnTab: true
             onClicked: root.requestClose("cancel")
         }

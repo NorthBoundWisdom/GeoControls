@@ -11,7 +11,6 @@ DialogShell {
     width: Math.max(Fonts.size350, unit * Fonts.size20)
     // Let dialog shrink-wrap its content
     bodyFillHeight: false
-    bottomSpacerHeight: Math.round(unit * 0.5)
 
     // Properties set by C++ - these will be overridden by context properties
     property string dialogTitle: "Input Text"
@@ -49,13 +48,6 @@ DialogShell {
             selectByMouse: true
             focus: true
 
-            background: Rectangle {
-                color: Theme.baseColor
-                border.color: inputField.activeFocus ? Theme.highlightColor : Theme.midColor
-                border.width: Fonts.size1
-                radius: Fonts.size4
-            }
-
             color: Theme.textColor
             selectionColor: Theme.highlightColor
             selectedTextColor: Theme.highlightedTextColor
@@ -88,10 +80,9 @@ DialogShell {
             Layout.fillWidth: true
         }
 
-        CustomButton {
+        DialogActionButton {
+            primary: true
             text: qsTr("OK")
-            buttonColor: Theme.buttonColor
-            buttonTextColor: Theme.buttonTextColor
             activeFocusOnTab: true
             enabled: inputField.text.trim().length > 0
             onClicked: {
@@ -102,10 +93,8 @@ DialogShell {
             }
         }
 
-        CustomButton {
+        DialogActionButton {
             text: qsTr("Cancel")
-            buttonColor: Theme.buttonColor
-            buttonTextColor: Theme.buttonTextColor
             activeFocusOnTab: true
             onClicked: root.requestClose("cancel")
         }

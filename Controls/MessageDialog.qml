@@ -8,7 +8,7 @@ DialogShell {
     objectName: "MessageDialog"
 
     // Unified sizing via Fonts (kept fixed for maintainability)
-    width: Fonts.messageDialogWidth
+    width: Math.max(360, Fonts.messageDialogWidth + 60)
 
     titleText: qsTr("Confirm")
     property string messageText: ""
@@ -44,6 +44,7 @@ DialogShell {
         CustomLabel {
             text: root.messageText
             wrapMode: Text.Wrap
+            lineHeight: 1.35
             color: Theme.textColor
             font: Fonts.standardFont
             Layout.fillWidth: true
@@ -59,12 +60,12 @@ DialogShell {
 
         Repeater {
             model: buttons
-            delegate: CustomButton {
+            delegate: DialogActionButton {
                 id: dynBtn
                 readonly property bool isDefault: (defaultButtonText !== "" && text === defaultButtonText) || (defaultButtonText === "" && index === (buttons.length - 1))
                 text: modelData
-                buttonColor: (text === qsTr("Exit") || text === qsTr("OK") || text === qsTr("Yes")) ? Theme.highlightColor : Theme.buttonColor
-                buttonTextColor: (text === qsTr("Exit") || text === qsTr("OK") || text === qsTr("Yes")) ? Theme.highlightedTextColor : Theme.buttonTextColor
+                readonly property bool isPrimary: ["Exit", "OK", "Yes", "是", "确定", "退出", qsTr("Exit"), qsTr("OK"), qsTr("Yes")].includes(text) || (isDefault && !["Cancel", "No", "取消", "否", qsTr("Cancel"), qsTr("No")].includes(text))
+                primary: isPrimary
                 activeFocusOnTab: true
                 Component.onCompleted: {
                     if (isDefault) {
@@ -87,9 +88,6 @@ DialogShell {
                     root.close()
                 }
             }
-        }
-        Item {
-            Layout.fillWidth: true
         }
     }
 

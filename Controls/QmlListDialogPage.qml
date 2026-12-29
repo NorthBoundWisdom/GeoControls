@@ -34,88 +34,32 @@ DialogShell {
         itemList.forceActiveFocus(Qt.ActiveWindowFocusReason)
     }
 
-    bodyItem: CustomScrollView {
+    bodyItem: ListView {
+        id: itemList
         clip: true
+        focus: true
+        model: root.dialogItems
+        ScrollBar.vertical: CustomScrollBar {
+            id: bar
+        }
 
-        ListView {
-            id: itemList
-            focus: true
-            model: dialogItems
-            spacing: Fonts.size2
+        delegate: ListTile {
+            width: itemList.width - bar.width
+            title: modelData
+            rowIndex: index
+            alternating: true
+            showDivider: true
+            selected: root.allowMultipleSelection && root.selectedIndices.includes(index)
+            showCheckBox: root.allowMultipleSelection
 
-            delegate: Rectangle {
-                width: itemList.width
-                height: Math.round(unit * 1.5)
-                color: {
-                    if (root.allowMultipleSelection) {
-                        return selected ? Theme.highlightColor : (mouseArea.containsMouse ? Theme.buttonHoveredColor : "transparent")
-                    }
-                    return mouseArea.containsMouse ? Theme.highlightColor : "transparent"
+            onClicked: {
+                if (!root.allowMultipleSelection) {
+                    root.itemSelected(modelData, index)
+                    root.close()
+                    return
                 }
-                radius: Fonts.size4
-                border.width: selected ? Fonts.size1 : 0
-                border.color: Theme.highlightColor
-
-                property bool selected: allowMultipleSelection && root.selectedIndices.indexOf(index) !== -1
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: unit * 0.5
-                    anchors.rightMargin: unit * 0.5
-
-                    CustomCheckBox {
-                        visible: allowMultipleSelection
-                        checked: parent.parent.selected
-                        onToggled: {
-                            if (checked) {
-                                if (root.selectedIndices.indexOf(index) === -1) {
-                                    root.selectedIndices.push(index)
-                                    root.selectedItems.push(modelData)
-                                }
-                            } else {
-                                var idx = root.selectedIndices.indexOf(index)
-                                if (idx !== -1) {
-                                    root.selectedIndices.splice(idx, 1)
-                                    root.selectedItems.splice(idx, 1)
-                                }
-                            }
-                        }
-                    }
-
-                    CustomLabel {
-                        Layout.fillWidth: true
-                        text: modelData
-                        font: Fonts.standardFont
-                        color: {
-                            if (allowMultipleSelection) {
-                                return parent.parent.selected ? Theme.highlightedTextColor : Theme.textColor
-                            }
-                            return mouseArea.containsMouse ? Theme.highlightedTextColor : Theme.textColor
-                        }
-                        verticalAlignment: Text.AlignVCenter
-                    }
-                }
-
-                MouseArea {
-                    id: mouseArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onClicked: {
-                        if (allowMultipleSelection) {
-                            var idx = root.selectedIndices.indexOf(index)
-                            if (idx === -1) {
-                                root.selectedIndices.push(index)
-                                root.selectedItems.push(modelData)
-                            } else {
-                                root.selectedIndices.splice(idx, 1)
-                                root.selectedItems.splice(idx, 1)
-                            }
-                        } else {
-                            root.itemSelected(modelData, index)
-                            root.close()
-                        }
-                    }
-                }
+                root.selectedIndices = selected ? root.selectedIndices.filter(i => i !== index) : root.selectedIndices.concat(index)
+                root.selectedItems = root.selectedIndices.map(i => root.dialogItems[i])
             }
         }
     }
@@ -127,11 +71,10 @@ DialogShell {
             Layout.fillWidth: true
         }
 
-        CustomButton {
+        DialogActionButton {
             visible: allowMultipleSelection
+            primary: true
             text: qsTr("OK")
-            buttonColor: Theme.buttonColor
-            buttonTextColor: Theme.buttonTextColor
             activeFocusOnTab: true
             enabled: root.selectedItems.length > 0
             onClicked: {
@@ -140,10 +83,8 @@ DialogShell {
             }
         }
 
-        CustomButton {
+        DialogActionButton {
             text: qsTr("Cancel")
-            buttonColor: Theme.buttonColor
-            buttonTextColor: Theme.buttonTextColor
             activeFocusOnTab: true
             onClicked: root.requestClose("cancel")
         }
