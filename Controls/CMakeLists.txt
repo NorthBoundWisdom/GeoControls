@@ -157,6 +157,17 @@ PUBLIC
     Qt6::Svg
 )
 
+if(APPLE)
+    enable_language(OBJCXX)
+    target_sources(GeoControlsControls PRIVATE QmlFileDialog_mac.mm)
+    set_source_files_properties(QmlFileDialog_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    set_target_properties(GeoControlsControls PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED YES)
+    target_link_libraries(GeoControlsControls PUBLIC
+        "-framework AppKit"
+        "-framework UniformTypeIdentifiers"
+    )
+endif()
+
 if(GEOCONTROLS_INSTALL_SDK)
     install(
         DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/

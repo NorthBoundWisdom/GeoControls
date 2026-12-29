@@ -1,6 +1,7 @@
 #include "QmlFileDialog.h"
 
 #include <QtCore/QDebug>
+#ifndef __APPLE__
 #include <QtCore/QEventLoop>
 #include <QtCore/QFileInfo>
 #include <QtCore/QObject>
@@ -13,6 +14,7 @@
 #include <QtQml/QQmlComponent>
 #include <QtQml/QQmlEngine>
 #include <QtQuick/QQuickView>
+#endif
 
 namespace geocontrols
 {
@@ -58,17 +60,44 @@ QString QmlFileDialog::getSaveFileName(QQuickView *view, const QString &title, c
     return result.wasCancelled ? QString() : result.file;
 }
 
+QStringList QmlFileDialog::parseNameFilters(const QString &filter)
+{
+    if (filter.isEmpty())
+    {
+        return {};
+    }
+
+    QStringList parts = filter.split(";;");
+    for (QString &part : parts)
+    {
+        part = part.trimmed();
+    }
+    parts.removeAll(QString());
+    return parts;
+}
+
 QmlFileDialog::Result QmlFileDialog::runDialog(QQuickView *view, DialogMode mode,
                                                const QString &title, const QString &pathOrDir,
                                                const QString &filter, const QString &selectedFilter)
 {
+    const QStringList nameFilters = parseNameFilters(filter);
+    const int selectedIndex = selectedFilter.isEmpty() ? 0 : nameFilters.indexOf(selectedFilter);
+    if (!selectedFilter.isEmpty() && selectedIndex < 0)
+    {
+        qCritical() << "QmlFileDialog initial filter is not in nameFilters:" << selectedFilter;
+        return {};
+    }
+#ifdef __APPLE__
+    return runMacFileDialog(view, mode, title, pathOrDir, nameFilters, selectedIndex);
+#else
     if (!view)
     {
         qCritical() << "QmlFileDialog::runDialog view is null";
         return {};
     }
 
-    QPointer<QObject> dialog = createDialog(view, mode, title, pathOrDir, filter, selectedFilter);
+    QPointer<QObject> dialog =
+        createDialog(view, mode, title, pathOrDir, nameFilters, selectedIndex);
     if (!dialog)
     {
         return {};
@@ -92,20 +121,15 @@ QmlFileDialog::Result QmlFileDialog::runDialog(QQuickView *view, DialogMode mode
     // The result handler has unwound. Destroy only this page, without pumping unrelated events.
     delete dialog.data();
     return result_;
+#endif
 }
 
+#ifndef __APPLE__
 QObject *QmlFileDialog::createDialog(QQuickView *view, DialogMode mode, const QString &title,
-                                     const QString &pathOrDir, const QString &filter,
-                                     const QString &selectedFilter)
+                                     const QString &pathOrDir, const QStringList &nameFilters,
+                                     int selectedIndex)
 {
     QQmlEngine *const engine = view->engine();
-    const QStringList nameFilters = parseNameFilters(filter);
-    const int selectedIndex = selectedFilter.isEmpty() ? 0 : nameFilters.indexOf(selectedFilter);
-    if (selectedIndex < 0)
-    {
-        qCritical() << "QmlFileDialog initial filter is not in nameFilters:" << selectedFilter;
-        return nullptr;
-    }
     QVariantMap props{{"hostWindow", QVariant::fromValue(view)},
                       {"dialogTitle", title.isEmpty() ? QStringLiteral("Select File") : title},
                       {"nameFilters", nameFilters},
@@ -158,22 +182,6 @@ QObject *QmlFileDialog::createDialog(QQuickView *view, DialogMode mode, const QS
     }
 
     return object;
-}
-
-QStringList QmlFileDialog::parseNameFilters(const QString &filter)
-{
-    if (filter.isEmpty())
-    {
-        return {};
-    }
-
-    QStringList parts = filter.split(";;");
-    for (QString &part : parts)
-    {
-        part = part.trimmed();
-    }
-    parts.removeAll(QString());
-    return parts;
 }
 
 static QString normalizeFilePath(const QString &path)
@@ -229,4 +237,5 @@ void QmlFileDialog::onFileRejected()
     result_.wasCancelled = true;
     loop_.quit();
 }
+#endif
 } // namespace geocontrols

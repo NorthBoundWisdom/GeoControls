@@ -1,11 +1,13 @@
 #ifndef GEOCONTROLS_QML_FILE_DIALOG_H
 #define GEOCONTROLS_QML_FILE_DIALOG_H
 
-#include <QtCore/QEventLoop>
 #include <QtCore/QObject>
 #include <QtCore/QString>
 #include <QtCore/QStringList>
+#ifndef __APPLE__
+#include <QtCore/QEventLoop>
 #include <QtCore/QVariant>
+#endif
 
 class QQuickView;
 
@@ -47,11 +49,16 @@ class QmlFileDialog : public QObject
                      const QString &pathOrDir, const QString &filter,
                      const QString &selectedFilter);
 
-    QObject *createDialog(QQuickView *view, DialogMode mode, const QString &title,
-                          const QString &pathOrDir, const QString &filter,
-                          const QString &selectedFilter);
-
     static QStringList parseNameFilters(const QString &filter);
+
+#ifdef __APPLE__
+    static Result runMacFileDialog(QQuickView *view, DialogMode mode, const QString &title,
+                                   const QString &pathOrDir, const QStringList &nameFilters,
+                                   int initialFilterIndex);
+#else
+    QObject *createDialog(QQuickView *view, DialogMode mode, const QString &title,
+                          const QString &pathOrDir, const QStringList &nameFilters,
+                          int selectedIndex);
 
   private slots:
     void onFileAccepted(const QString &filePath, const QString &selectedFilter,
@@ -61,6 +68,7 @@ class QmlFileDialog : public QObject
   private:
     QEventLoop loop_;
     Result result_;
+#endif
 };
 } // namespace geocontrols
 
