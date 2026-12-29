@@ -5,6 +5,7 @@ import GeoControls 1.0
 Rectangle {
     id: control
 
+    property font font: Fonts.standardFont
     property var model: []
     property int currentIndex: 0
 
@@ -159,6 +160,7 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     implicitHeight: 1
+                    font: control.font
                     text: String(modelData)
                     selected: control.currentIndex === index
                     useExternalIndicator: true

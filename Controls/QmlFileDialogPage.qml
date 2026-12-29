@@ -1,10 +1,11 @@
-import QtQuick 2.15
+import QtQuick
 import GeoControls 1.0
 
 Item {
     id: root
     objectName: "qmlFileDialogPage"
 
+    property Window hostWindow: null
     property string dialogTitle: qsTr("Select File")
     property var nameFilters: []
     property int initialNameFilterIndex: 0
@@ -14,10 +15,10 @@ Item {
 
     signal fileAccepted(string filePath, string selectedFilter, var filePaths)
     signal fileRejected
-    signal dialogClosed
 
     CustomFileDialog {
         id: fileDialog
+        parentWindow: root.hostWindow
         title: root.dialogTitle
         nameFilters: root.nameFilters
         selectedNameFilter.index: root.initialNameFilterIndex
@@ -31,39 +32,26 @@ Item {
         }
 
         onAccepted: {
-            var files = []
+            const files = []
             if (fileMode === CustomFileDialog.OpenFiles) {
-                for (var i = 0; i < selectedFiles.length; ++i) {
-                    files.push(toLocalFile(selectedFiles[i]))
+                for (let i = 0; i < selectedFiles.length; ++i) {
+                    files.push(String(selectedFiles[i]))
                 }
             } else if (selectedFile) {
-                files.push(toLocalFile(selectedFile))
+                files.push(String(selectedFile))
             }
-            root.fileAccepted(files.length > 0 ? files[0] : "", selectedFilterText(), files)
-            fileDialog.close()
+            try {
+                const filter = root.selectedFilterText()
+                root.fileAccepted(files.length > 0 ? files[0] : "", filter, files)
+            } catch (error) {
+                root.fileRejected()
+                throw error
+            }
         }
 
         onRejected: {
             root.fileRejected()
-            fileDialog.close()
         }
-
-        onVisibleChanged: {
-            if (!visible) {
-                root.dialogClosed()
-            }
-        }
-    }
-
-    function toLocalFile(urlValue) {
-        if (urlValue === undefined || urlValue === null)
-            return ""
-        if (typeof urlValue === "string") {
-            return urlValue.startsWith("file://") ? Qt.urlToLocalFile(urlValue) : urlValue
-        }
-        if (urlValue.toLocalFile)
-            return urlValue.toLocalFile()
-        return String(urlValue)
     }
 
     function selectedFilterText() {
@@ -77,9 +65,5 @@ Item {
 
     function openDialog() {
         fileDialog.open()
-    }
-
-    function closeDialog() {
-        fileDialog.close()
     }
 }

@@ -1,20 +1,18 @@
 #include "QmlFileDialog.h"
 
-#include <QtCore/QCoreApplication>
 #include <QtCore/QDebug>
-#include <QtCore/QEvent>
+#include <QtCore/QElapsedTimer>
 #include <QtCore/QEventLoop>
 #include <QtCore/QFileInfo>
 #include <QtCore/QObject>
+#include <QtCore/QPointer>
 #include <QtCore/QTimer>
 #include <QtCore/QUrl>
 #include <QtCore/QVariant>
 #include <QtCore/Qt>
 #include <QtCore/QtContainerFwd>
 #include <QtQml/QQmlComponent>
-#include <QtQml/QQmlContext>
 #include <QtQml/QQmlEngine>
-#include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickView>
 
 namespace geocontrols
@@ -65,39 +63,38 @@ QmlFileDialog::Result QmlFileDialog::runDialog(QQuickView *view, DialogMode mode
                                                const QString &title, const QString &pathOrDir,
                                                const QString &filter, const QString &selectedFilter)
 {
-    Result result;
-    result.wasCancelled = true;
-
     if (!view)
     {
         qCritical() << "QmlFileDialog::runDialog view is null";
-        return result;
+        return {};
     }
 
-    QEventLoop loop;
-    loop_ = &loop;
-    result_ = result;
-
-    dialog_ = createDialog(view, mode, title, pathOrDir, filter, selectedFilter);
-    if (!dialog_)
+    QElapsedTimer elapsed;
+    elapsed.start();
+    QPointer<QObject> dialog = createDialog(view, mode, title, pathOrDir, filter, selectedFilter);
+    if (!dialog)
     {
-        loop_ = nullptr;
-        return result_;
+        return {};
     }
 
-    QMetaObject::invokeMethod(dialog_, "openDialog", Qt::QueuedConnection);
-    loop.exec();
+    dialog->setParent(view);
+    connect(dialog.data(), &QObject::destroyed, &loop_, &QEventLoop::quit);
+    QTimer::singleShot(
+        0, dialog.data(),
+        [this, dialog, elapsed]()
+        {
+            qDebug() << "QmlFileDialog before open (ms)" << elapsed.elapsed();
+            if (!QMetaObject::invokeMethod(dialog.data(), "openDialog", Qt::DirectConnection))
+            {
+                qCritical() << "QmlFileDialog failed to invoke openDialog";
+                loop_.quit();
+            }
+            qDebug() << "QmlFileDialog open returned (ms since start)" << elapsed.elapsed();
+        });
+    loop_.exec();
 
-    if (dialog_)
-    {
-        dialog_->deleteLater();
-        dialog_ = nullptr;
-    }
-    // Ensure deferred destruction is processed before returning.
-    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-
-    loop_ = nullptr;
+    // The result handler has unwound. Destroy only this page, without pumping unrelated events.
+    delete dialog.data();
     return result_;
 }
 
@@ -106,48 +103,17 @@ QObject *QmlFileDialog::createDialog(QQuickView *view, DialogMode mode, const QS
                                      const QString &selectedFilter)
 {
     QQmlEngine *const engine = view->engine();
-    QQmlContext *const context = new QQmlContext(engine->rootContext());
-
-    QQuickItem *const root_item = view->rootObject();
-    if (root_item)
-    {
-        context->setContextProperty("parentItem", root_item);
-    }
-
-    QQmlComponent component(engine, QUrl("qrc:/GeoControls/QmlFileDialogPage.qml"));
-    if (component.isError())
-    {
-        for (const auto &err : component.errors())
-        {
-            qCritical().noquote() << "QmlFileDialog component error:" << err.toString();
-        }
-        delete context;
-        return nullptr;
-    }
-
-    QObject *object = component.create(context);
-    if (!object)
-    {
-        qCritical() << "QmlFileDialog component.create returned null";
-        delete context;
-        return nullptr;
-    }
-
-    QQmlEngine::setObjectOwnership(this, QQmlEngine::CppOwnership);
-    QQmlEngine::setObjectOwnership(object, QQmlEngine::CppOwnership);
-    context->setParent(object);
-
-    object->setProperty("dialogTitle", title.isEmpty() ? QStringLiteral("Select File") : title);
     const QStringList nameFilters = parseNameFilters(filter);
     const int selectedIndex = selectedFilter.isEmpty() ? 0 : nameFilters.indexOf(selectedFilter);
     if (selectedIndex < 0)
     {
         qCritical() << "QmlFileDialog initial filter is not in nameFilters:" << selectedFilter;
-        delete object;
         return nullptr;
     }
-    object->setProperty("nameFilters", QVariant::fromValue(nameFilters));
-    object->setProperty("initialNameFilterIndex", selectedIndex);
+    QVariantMap props{{"hostWindow", QVariant::fromValue(view)},
+                      {"dialogTitle", title.isEmpty() ? QStringLiteral("Select File") : title},
+                      {"nameFilters", nameFilters},
+                      {"initialNameFilterIndex", selectedIndex}};
 
     QString mode_str = QStringLiteral("open");
     if (mode == DialogMode::SaveFile)
@@ -158,7 +124,7 @@ QObject *QmlFileDialog::createDialog(QQuickView *view, DialogMode mode, const QS
     {
         mode_str = QStringLiteral("openFiles");
     }
-    object->setProperty("dialogMode", mode_str);
+    props.insert("dialogMode", mode_str);
 
     if (!pathOrDir.isEmpty())
     {
@@ -166,23 +132,34 @@ QObject *QmlFileDialog::createDialog(QQuickView *view, DialogMode mode, const QS
         const bool treatAsDir = info.isDir() || pathOrDir.endsWith('/') || pathOrDir.endsWith('\\');
         if (treatAsDir)
         {
-            object->setProperty("currentFolder", QUrl::fromLocalFile(info.absoluteFilePath()));
+            props.insert("currentFolder", QUrl::fromLocalFile(info.absoluteFilePath()));
         }
         else
         {
-            object->setProperty("currentFolder", QUrl::fromLocalFile(info.absolutePath()));
+            props.insert("currentFolder", QUrl::fromLocalFile(info.absolutePath()));
             if (mode == DialogMode::SaveFile)
             {
-                object->setProperty("initialSelectedFile",
-                                    QUrl::fromLocalFile(info.absoluteFilePath()));
+                props.insert("initialSelectedFile", QUrl::fromLocalFile(info.absoluteFilePath()));
             }
         }
     }
 
-    QObject::connect(object, SIGNAL(fileAccepted(QString, QString, QVariant)), this,
-                     SLOT(onFileAccepted(QString, QString, QVariant)));
-    QObject::connect(object, SIGNAL(fileRejected()), this, SLOT(onFileRejected()));
-    QObject::connect(object, SIGNAL(dialogClosed()), this, SLOT(onDialogClosed()));
+    QQmlComponent component(engine, QUrl("qrc:/GeoControls/QmlFileDialogPage.qml"));
+    QObject *object = component.createWithInitialProperties(props, engine->rootContext());
+    if (!object)
+    {
+        qCritical().noquote() << "QmlFileDialog creation failed:" << component.errorString();
+        return nullptr;
+    }
+
+    if (!connect(object, SIGNAL(fileAccepted(QString, QString, QVariant)), this,
+                 SLOT(onFileAccepted(QString, QString, QVariant))) ||
+        !connect(object, SIGNAL(fileRejected()), this, SLOT(onFileRejected())))
+    {
+        qCritical() << "QmlFileDialog result signal connection failed";
+        delete object;
+        return nullptr;
+    }
 
     return object;
 }
@@ -248,26 +225,12 @@ void QmlFileDialog::onFileAccepted(const QString &filePath, const QString &selec
     }
     result_.selectedFilter = selectedFilter;
     result_.wasCancelled = false;
-    if (dialog_)
-    {
-        QMetaObject::invokeMethod(dialog_, "closeDialog", Qt::QueuedConnection);
-    }
+    loop_.quit();
 }
 
 void QmlFileDialog::onFileRejected()
 {
     result_.wasCancelled = true;
-    if (dialog_)
-    {
-        QMetaObject::invokeMethod(dialog_, "closeDialog", Qt::QueuedConnection);
-    }
-}
-
-void QmlFileDialog::onDialogClosed()
-{
-    if (loop_)
-    {
-        loop_->quit();
-    }
+    loop_.quit();
 }
 } // namespace geocontrols

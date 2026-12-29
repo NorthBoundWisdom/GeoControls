@@ -57,11 +57,9 @@ class QmlFileDialog : public QObject
     void onFileAccepted(const QString &filePath, const QString &selectedFilter,
                         const QVariant &filePaths);
     void onFileRejected();
-    void onDialogClosed();
 
   private:
-    QObject *dialog_ = nullptr;
-    QEventLoop *loop_ = nullptr;
+    QEventLoop loop_;
     Result result_;
 };
 } // namespace geocontrols
