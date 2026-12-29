@@ -7,6 +7,7 @@ Item {
 
     property string dialogTitle: qsTr("Select File")
     property var nameFilters: []
+    property int initialNameFilterIndex: 0
     property string dialogMode: "open" // "open", "save", "openFiles"
     property url currentFolder: ""
     property url initialSelectedFile: ""
@@ -19,6 +20,7 @@ Item {
         id: fileDialog
         title: root.dialogTitle
         nameFilters: root.nameFilters
+        selectedNameFilter.index: root.initialNameFilterIndex
         currentFolder: root.currentFolder
         fileMode: root.dialogMode === "save" ? CustomFileDialog.SaveFile : root.dialogMode === "openFiles" ? CustomFileDialog.OpenFiles : CustomFileDialog.OpenFile
         Binding {
@@ -37,7 +39,7 @@ Item {
             } else if (selectedFile) {
                 files.push(toLocalFile(selectedFile))
             }
-            root.fileAccepted(files.length > 0 ? files[0] : "", normalizeFilter(selectedNameFilter), files)
+            root.fileAccepted(files.length > 0 ? files[0] : "", selectedFilterText(), files)
             fileDialog.close()
         }
 
@@ -64,32 +66,13 @@ Item {
         return String(urlValue)
     }
 
-    function normalizeFilter(filterValue) {
-        if (filterValue === undefined || filterValue === null)
+    function selectedFilterText() {
+        if (!root.nameFilters || root.nameFilters.length === 0)
             return ""
-        if (typeof filterValue === "string")
-            return filterValue
-
-        var name = filterValue["name"]
-        var filters = filterValue["filters"]
-        var globs = filterValue["globs"]
-        var extensions = filterValue["extensions"]
-
-        if ((!filters || filters.length === 0) && extensions && extensions.length > 0) {
-            filters = []
-            for (var i = 0; i < extensions.length; ++i) {
-                filters.push("*." + extensions[i])
-            }
-        }
-
-        if ((!filters || filters.length === 0) && globs && globs.length > 0)
-            filters = globs
-
-        if (name && filters && filters.length > 0)
-            return name + " (" + filters.join(" ") + ")"
-        if (filters && filters.length > 0)
-            return filters.join(" ")
-        return String(filterValue)
+        const index = fileDialog.selectedNameFilter.index
+        if (index < 0 || index >= root.nameFilters.length)
+            throw new Error("File dialog returned an invalid name filter index: " + index)
+        return root.nameFilters[index]
     }
 
     function openDialog() {

@@ -44,10 +44,12 @@ class QmlFileDialog : public QObject
     explicit QmlFileDialog(QObject *parent = nullptr);
 
     Result runDialog(QQuickView *view, DialogMode mode, const QString &title,
-                     const QString &pathOrDir, const QString &filter);
+                     const QString &pathOrDir, const QString &filter,
+                     const QString &selectedFilter);
 
     QObject *createDialog(QQuickView *view, DialogMode mode, const QString &title,
-                          const QString &pathOrDir, const QString &filter);
+                          const QString &pathOrDir, const QString &filter,
+                          const QString &selectedFilter);
 
     static QStringList parseNameFilters(const QString &filter);
 

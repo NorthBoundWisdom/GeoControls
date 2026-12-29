@@ -25,7 +25,8 @@ QString QmlFileDialog::getOpenFileName(QQuickView *view, const QString &title, c
                                        const QString &filter, QString *selectedFilter)
 {
     QmlFileDialog dialog;
-    Result result = dialog.runDialog(view, DialogMode::OpenFile, title, dir, filter);
+    Result result = dialog.runDialog(view, DialogMode::OpenFile, title, dir, filter,
+                                     selectedFilter ? *selectedFilter : QString());
     if (selectedFilter)
     {
         *selectedFilter = result.selectedFilter;
@@ -38,7 +39,8 @@ QStringList QmlFileDialog::getOpenFileNames(QQuickView *view, const QString &tit
                                             QString *selectedFilter)
 {
     QmlFileDialog dialog;
-    Result result = dialog.runDialog(view, DialogMode::OpenFiles, title, dir, filter);
+    Result result = dialog.runDialog(view, DialogMode::OpenFiles, title, dir, filter,
+                                     selectedFilter ? *selectedFilter : QString());
     if (selectedFilter)
     {
         *selectedFilter = result.selectedFilter;
@@ -50,7 +52,8 @@ QString QmlFileDialog::getSaveFileName(QQuickView *view, const QString &title, c
                                        const QString &filter, QString *selectedFilter)
 {
     QmlFileDialog dialog;
-    Result result = dialog.runDialog(view, DialogMode::SaveFile, title, path, filter);
+    Result result = dialog.runDialog(view, DialogMode::SaveFile, title, path, filter,
+                                     selectedFilter ? *selectedFilter : QString());
     if (selectedFilter)
     {
         *selectedFilter = result.selectedFilter;
@@ -60,7 +63,7 @@ QString QmlFileDialog::getSaveFileName(QQuickView *view, const QString &title, c
 
 QmlFileDialog::Result QmlFileDialog::runDialog(QQuickView *view, DialogMode mode,
                                                const QString &title, const QString &pathOrDir,
-                                               const QString &filter)
+                                               const QString &filter, const QString &selectedFilter)
 {
     Result result;
     result.wasCancelled = true;
@@ -75,7 +78,7 @@ QmlFileDialog::Result QmlFileDialog::runDialog(QQuickView *view, DialogMode mode
     loop_ = &loop;
     result_ = result;
 
-    dialog_ = createDialog(view, mode, title, pathOrDir, filter);
+    dialog_ = createDialog(view, mode, title, pathOrDir, filter, selectedFilter);
     if (!dialog_)
     {
         loop_ = nullptr;
@@ -99,7 +102,8 @@ QmlFileDialog::Result QmlFileDialog::runDialog(QQuickView *view, DialogMode mode
 }
 
 QObject *QmlFileDialog::createDialog(QQuickView *view, DialogMode mode, const QString &title,
-                                     const QString &pathOrDir, const QString &filter)
+                                     const QString &pathOrDir, const QString &filter,
+                                     const QString &selectedFilter)
 {
     QQmlEngine *const engine = view->engine();
     QQmlContext *const context = new QQmlContext(engine->rootContext());
@@ -135,7 +139,15 @@ QObject *QmlFileDialog::createDialog(QQuickView *view, DialogMode mode, const QS
 
     object->setProperty("dialogTitle", title.isEmpty() ? QStringLiteral("Select File") : title);
     const QStringList nameFilters = parseNameFilters(filter);
+    const int selectedIndex = selectedFilter.isEmpty() ? 0 : nameFilters.indexOf(selectedFilter);
+    if (selectedIndex < 0)
+    {
+        qCritical() << "QmlFileDialog initial filter is not in nameFilters:" << selectedFilter;
+        delete object;
+        return nullptr;
+    }
     object->setProperty("nameFilters", QVariant::fromValue(nameFilters));
+    object->setProperty("initialNameFilterIndex", selectedIndex);
 
     QString mode_str = QStringLiteral("open");
     if (mode == DialogMode::SaveFile)
