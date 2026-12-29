@@ -1,7 +1,6 @@
 #include "QmlFileDialog.h"
 
 #include <QtCore/QDebug>
-#include <QtCore/QElapsedTimer>
 #include <QtCore/QEventLoop>
 #include <QtCore/QFileInfo>
 #include <QtCore/QObject>
@@ -69,8 +68,6 @@ QmlFileDialog::Result QmlFileDialog::runDialog(QQuickView *view, DialogMode mode
         return {};
     }
 
-    QElapsedTimer elapsed;
-    elapsed.start();
     QPointer<QObject> dialog = createDialog(view, mode, title, pathOrDir, filter, selectedFilter);
     if (!dialog)
     {
@@ -79,17 +76,16 @@ QmlFileDialog::Result QmlFileDialog::runDialog(QQuickView *view, DialogMode mode
 
     dialog->setParent(view);
     connect(dialog.data(), &QObject::destroyed, &loop_, &QEventLoop::quit);
+    // Enter the loop first so even a synchronous result from openDialog can quit it.
     QTimer::singleShot(
         0, dialog.data(),
-        [this, dialog, elapsed]()
+        [this, dialog]()
         {
-            qDebug() << "QmlFileDialog before open (ms)" << elapsed.elapsed();
             if (!QMetaObject::invokeMethod(dialog.data(), "openDialog", Qt::DirectConnection))
             {
                 qCritical() << "QmlFileDialog failed to invoke openDialog";
                 loop_.quit();
             }
-            qDebug() << "QmlFileDialog open returned (ms since start)" << elapsed.elapsed();
         });
     loop_.exec();
 

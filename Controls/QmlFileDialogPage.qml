@@ -18,7 +18,9 @@ Item {
 
     CustomFileDialog {
         id: fileDialog
-        parentWindow: root.hostWindow
+        // Avoid attaching a native macOS sheet to the OpenGL view.
+        modality: Qt.ApplicationModal
+        parentWindow: Qt.platform.os === "osx" ? null : root.hostWindow
         title: root.dialogTitle
         nameFilters: root.nameFilters
         selectedNameFilter.index: root.initialNameFilterIndex
